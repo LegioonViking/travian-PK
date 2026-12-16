@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Travian PK Kalkulator - Wersja TT</title>
+<style>
+  :root {
+    --bg: #f4f1ea;
+    --card: #ffffff;
+    --border: #c8bfa8;
+    --header: #6b7c32;
+    --header-dark: #526024;
+    --text: #2c2c2c;
+    --muted: #666666;
+    --row-alt: #f9f7f2;
+    --green: #2e7d32;
+    --red: #c62828;
+  }
+  * { box-sizing: border-box; font-family: Verdana, Arial, sans-serif; font-size: 12px; }
+  body { background: var(--bg); color: var(--text); margin: 0; padding: 15px; }
+  .container { max-width: 1120px; margin: 0 auto; }
+  h1 { font-size: 18px; color: var(--header-dark); margin: 0 0 12px 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 4px; padding: 12px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+  .card-title { font-weight: bold; font-size: 13px; color: var(--header-dark); border-bottom: 1px solid #e0d8c3; padding-bottom: 6px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+  .grid-inner { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grid-inner-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  label { display: block; font-weight: bold; margin-bottom: 3px; color: #444; font-size: 11px; }
+  input, select, textarea { width: 100%; padding: 6px 8px; border: 1px solid #b5ab93; border-radius: 3px; background: #fff; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--header); }
+  textarea { font-family: Consolas, monospace; font-size: 11px; resize: vertical; }
+  button { background: var(--header); color: #fff; border: 1px solid var(--header-dark); padding: 7px 12px; border-radius: 3px; cursor: pointer; font-weight: bold; }
+  button:hover { background: var(--header-dark); }
+  button.secondary { background: #e8e2d2; color: #333; border-color: #b5ab93; }
+  button.secondary:hover { background: #dcd4c0; }
+  button.danger { background: #c62828; border-color: #8e0000; }
+  button.small { padding: 4px 8px; font-size: 11px; }
+  .result-banner { background: #eef4dc; border: 2px solid var(--header); padding: 14px; border-radius: 4px; margin-bottom: 12px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 15px; }
+  .result-main { font-size: 14px; }
+  .result-time { font-size: 21px; font-weight: bold; color: var(--green); margin-top: 4px; }
+  .result-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+  th { background: #e5dec9; color: #333; text-align: left; padding: 7px 8px; border: 1px solid var(--border); font-size: 11px; }
+  td { padding: 6px 8px; border: 1px solid #e0d8c3; }
+  tr:nth-child(even) { background: var(--row-alt); }
+  tr:hover { background: #f1ecd9; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .center { text-align: center; }
+  .badge { display: inline-block; padding: 2px 6px; border-radius: 3px; font-size: 10px; font-weight: bold; margin: 1px; }
+  .badge-small { background: #e3f2fd; color: #1565c0; border: 1px solid #90caf9; }
+  .badge-big { background: #fff3e0; color: #e65100; border: 1px solid #ffcc80; }
+  .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 1000; align-items: center; justify-content: center; }
+  .modal-backdrop.open { display: flex; }
+  .modal { background: #fff; border: 2px solid var(--header-dark); border-radius: 5px; width: 95%; max-width: 530px; padding: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.3); }
+  .modal-header { font-size: 14px; font-weight: bold; color: var(--header-dark); border-bottom: 1px solid #ddd; padding-bottom: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+  .event-list { max-height: 180px; overflow-y: auto; border: 1px solid #ddd; padding: 6px; background: #fafafa; margin-top: 8px; border-radius: 3px; }
+  .event-item { display: flex; justify-content: space-between; align-items: center; padding: 4px 6px; border-bottom: 1px solid #eee; }
+  .event-item:last-child { border-bottom: none; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>
+    <span>🏛️ Travian: Legends – Kalkulator PK & Świąt</span>
+    <div style="display:flex; gap:6px;">
+      <button onclick="toggleImport()">📋 Wklej dane z gry (2 okna)</button>
+      <button class="danger small" onclick="resetAll()">🗑️ Wyczyść wszystko</button>
+    </div>
+  </h1>
+
+  <div class="card" id="importPanel">
+    <div class="card-title">
+      <span>Importuj dane ze schowka (w grze: Ctrl+A -> Ctrl+C, tutaj: Ctrl+V)</span>
+      <button class="secondary small" onclick="toggleImport()">Ukryj panel</button>
+    </div>
+    <div class="grid-2">
+      <div>
+        <label>1️⃣ Okno: Rezydencja lub Pałac → zakładka „P. kultury”</label>
+        <textarea id="pasteResidence" rows="5" placeholder="Wklej tutaj skopiowaną stronę z Rezydencji / Pałacu..." oninput="parseResidence()"></textarea>
+        <div id="statusResidence" style="margin-top:4px; font-size:11px; font-weight:bold; color:var(--green);"></div>
+      </div>
+      <div>
+        <label>2️⃣ Okno: Przegląd osad → zakładka „Punkty kultury”</label>
+        <textarea id="pasteOverview" rows="5" placeholder="Wklej tutaj skopiowaną stronę z Przeglądu osad -> Punkty kultury..." oninput="parseOverview()"></textarea>
+        <div id="statusOverview" style="margin-top:4px; font-size:11px; font-weight:bold; color:var(--green);"></div>
+      </div>
+    </div>
+    <div style="margin-top:10px; display:flex; gap:8px; align-items:center;">
+      <button onclick="parseBoth()">✅ Przetwórz oba okna</button>
+      <button class="secondary small" onclick="clearPasteAreas()">Wyczyść pola wklejania</button>
+      <span style="font-size:11px; color:#666;">Dane przetwarzają się automatycznie od razu po wklejeniu (Ctrl+V).</span>
+    </div>
+  </div>
+
+  <div class="result-banner">
+    <div class="result-main">
+      <div>Przewidywany czas odblokowania kolejnej osady (czas serwera):</div>
+      <div class="result-time" id="finalDateTime">--.--.----, --:--:--</div>
+      <div class="result-sub" id="countdownText">Pozostało: -- dni --:--:-- | Bez nowych świąt: --</div>
+    </div>
+    <div style="text-align:right;">
+      <div>Brakuje: <b id="missingPkDisplay" style="font-size:14px; color:var(--red);">0</b> PK</div>
+      <div class="result-sub">Produkcja całkowita: <b id="totalDailyDisplay">0</b> PK/dzień</div>
+      <div class="result-sub">Zaplanowane święta & dzieła: <b id="plannedPkDisplay" style="color:var(--green);">+0</b> PK</div>
+    </div>
+  </div>
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-title">⏱️ Czas serwera & Prędkość</div>
+      <div class="grid-inner">
+        <div>
+          <label>Aktualny czas serwera</label>
+          <input type="time" id="serverTimeInput" step="1" onchange="syncServerClock()">
+        </div>
+        <div>
+          <label>Prędkość serwera</label>
+          <select id="serverSpeed" onchange="onSpeedChange()">
+            <option value="1">1x (Normal)</option>
+            <option value="2">2x</option>
+            <option value="3">3x</option>
+            <option value="5">5x</option>
+            <option value="10">10x</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:8px; font-size:11px; color:#555;">
+        Zegar serwera na żywo: <b id="liveServerClock" style="font-size:12px; color:#000;">--:--:--</b>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📊 Stan PK & Sojusz</div>
+      <div class="grid-inner-3">
+        <div>
+          <label>Aktualne PK</label>
+          <input type="number" id="currentPk" value="0" oninput="saveAndCalc()">
+        </div>
+        <div>
+          <label>Wymagane PK</label>
+          <input type="number" id="targetPk" value="0" oninput="saveAndCalc()">
+        </div>
+        <div>
+          <label>Bonus sojuszu (%)</label>
+          <input type="number" id="allianceBonus" value="0" min="0" max="50" oninput="saveAndCalc()">
+        </div>
+      </div>
+      <div style="margin-top:8px; font-size:11px; color:#555;">
+        Osady baza: <b id="baseVillagesPk">0</b> + Sojusz: <b id="alliancePkVal">0</b> PK/dzień
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🦸 Bohater & 🎨 Dzieła sztuki</div>
+      <div class="grid-inner">
+        <div>
+          <label>Hełm bohatera (PK/dzień)</label>
+          <input type="number" id="heroPk" value="0" oninput="saveAndCalc()">
+        </div>
+        <div>
+          <label>1 Dzieło daje PK <span style="font-weight:normal; color:#666;">(<a href="#" onclick="autoCalcArtwork(); return false;">auto</a>)</span></label>
+          <input type="number" id="artworkValue" value="0" oninput="saveAndCalc()">
+        </div>
+      </div>
+      <div class="grid-inner-3" style="margin-top:6px;">
+        <div>
+          <label>Ile dzieł użyć</label>
+          <input type="number" id="artworkCount" value="0" min="0" oninput="saveAndCalc()">
+        </div>
+        <div>
+          <label>Za ile 1. dzieło</label>
+          <input type="text" id="artworkFirstIn" value="00:00:00" placeholder="00:00:00" onchange="saveAndCalc()">
+        </div>
+        <div>
+          <label>Odnowienie dzieła</label>
+          <input type="text" id="artworkCooldown" value="24:00:00" placeholder="24:00:00" onchange="saveAndCalc()">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      <span>🏘️ Twoje osady (kliknij ✏️ aby zaplanować święta w danej osadzie)</span>
+      <button class="secondary small" onclick="addEmptyVillage()">+ Dodaj osadę ręcznie</button>
+    </div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Osada</th>
+            <th class="num">PK/dzień (baza)</th>
+            <th class="center">Czas święta w grze</th>
+            <th class="center">Czas 1 święta (ratusz)</th>
+            <th>Zaplanowane nowe święta</th>
+            <th class="num">Zysk PK</th>
+            <th class="center">Edytuj</th>
+          </tr>
+        </thead>
+        <tbody id="villagesTableBody">
+          <tr><td colspan="7" class="center" style="padding:20px; color:#777;">Brak osad. Wklej dane w Okno 2 powyżej lub dodaj osadę ręcznie.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="villageModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span id="modalTitle">Edycja osady</span>
+      <button class="secondary small" onclick="closeModal()">✖</button>
+    </div>
+    <div class="grid-inner" style="margin-bottom:10px;">
+      <div>
+        <label>Nazwa osady</label>
+        <input type="text" id="editName">
+      </div>
+      <div>
+        <label>Produkcja PK/dzień (baza)</label>
+        <input type="number" id="editDailyPk">
+      </div>
+    </div>
+    <div style="background:#f9f7f2; border:1px solid #e0d8c3; padding:10px; border-radius:4px; margin-bottom:10px;">
+      <div style="font-weight:bold; margin-bottom:6px; color:var(--header-dark);">Zaplanuj nowe święta (PK wpada w chwili rozpoczęcia!)</div>
+      <div class="grid-inner">
+        <div>
+          <label>Okno 1: Za ile startuje święto (HH:MM:SS)</label>
+          <input type="text" id="editNextStart" placeholder="np. 04:37:58">
+        </div>
+        <div>
+          <label>Okno 2: Czas trwania 1 święta w osadzie</label>
+          <input type="text" id="editDuration" placeholder="np. 21:34:06">
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; margin-top:8px; align-items:center;">
+        <select id="editFeastType" style="flex:1;">
+          <option value="1000">Duże święto (+1000 PK)</option>
+          <option value="250">Małe święto (+250 PK)</option>
+        </select>
+        <button onclick="addFeastEvent()">+ Dodaj święto do kolejki</button>
+      </div>
+      <div style="font-size:10px; color:#666; margin-top:5px;">
+        * Po dodaniu święta „Okno 1” automatycznie przesunie się o czas trwania z „Okna 2”.
+      </div>
+    </div>
+    <div>
+      <label>Zaplanowane święta dla tej osady:</label>
+      <div class="event-list" id="modalEventList"></div>
+    </div>
+    <div style="display:flex; justify-content:space-between; margin-top:14px;">
+      <button class="danger small" onclick="deleteCurrentVillage()">Usuń osadę</button>
+      <div style="display:flex; gap:6px;">
+        <button class="secondary" onclick="closeModal()">Anuluj</button>
+        <button class="secondary" onclick="saveVillageModal(true)">Zapisz i następna osada ➡</button>
+        <button onclick="saveVillageModal(false)">✅ Zapisz</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+let state = {
+  serverOffsetMs: 0,
+  serverSpeed: 1,
+  currentPk: 0,
+  targetPk: 0,
+  allianceBonus: 0,
+  heroPk: 0,
+  artworkValue: 0,
+  artworkCount: 0,
+  artworkFirstIn: "00:00:00",
+  artworkCooldown: "24:00:00",
+  villages: []
+};
+
+let editingIndex = -1;
+let baseSnapshotTime = Date.now();
+
+function hmsToSec(str) {
+  if (!str) return 0;
+  const parts = str.trim().split(':').map(Number);
+  if (parts.some(isNaN)) return 0;
+  if (parts.length === 3) return parts[0]*3600 + parts[1]*60 + parts[2];
+  if (parts.length === 2) return parts[0]*60 + parts[1];
+  return parts[0] || 0;
+}
+
+function secToHms(sec) {
+  sec = Math.max(0, Math.floor(sec));
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  return [h, m, s].map(v => String(v).padStart(2, '0')).join(':');
+}
+
+function getNowServerMs() {
+  return Date.now() + state.serverOffsetMs;
+}
+
+function syncServerClock() {
+  const val = document.getElementById('serverTimeInput').value;
+  if (!val) return;
+  const [h, m, s] = val.split(':').map(Number);
+  const now = new Date();
+  const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h||0, m||0, s||0);
+  state.serverOffsetMs = target.getTime() - now.getTime();
+  baseSnapshotTime = getNowServerMs();
+  saveState();
+  recalculate();
+}
+
+function toggleImport() {
+  const p = document.getElementById('importPanel');
+  p.style.display = p.style.display === 'none' ? 'block' : 'none';
+}
+
+function clearPasteAreas() {
+  document.getElementById('pasteResidence').value = '';
+  document.getElementById('pasteOverview').value = '';
+  document.getElementById('statusResidence').textContent = '';
+  document.getElementById('statusOverview').textContent = '';
+}
+
+function extractServerClock(raw) {
+  const clockMatch = raw.match(/Czas serwera:\s*(\d{1,2}:\d{2}:\d{2})/i);
+  if (clockMatch) {
+    document.getElementById('serverTimeInput').value = clockMatch[1].padStart(8, '0');
+    syncServerClock();
+  }
+}
+
+function parseResidence() {
+  const raw = document.getElementById('pasteResidence').value;
+  if (!raw.trim()) return;
+  extractServerClock(raw);
+
+  let found = [];
+  const clean = raw.replace(/\u00A0/g, ' ');
+
+  const curMatch = clean.match(/Liczba wytworzonych do teraz punktów kultury\s+(\d[\d\s]*)/i);
+  if (curMatch) {
+    state.currentPk = parseInt(curMatch[1].replace(/\s+/g, ''), 10);
+    document.getElementById('currentPk').value = state.currentPk;
+    found.push(`Aktualne PK: ${state.currentPk}`);
+  }
+
+  const tarMatch = clean.match(/Następna osada dostępna przy\s+(\d[\d\s]*)/i);
+  if (tarMatch) {
+    state.targetPk = parseInt(tarMatch[1].replace(/\s+/g, ''), 10);
+    document.getElementById('targetPk').value = state.targetPk;
+    found.push(`Cel PK: ${state.targetPk}`);
+  }
+
+  const allyMatch = clean.match(/Poziom bonusu sojuszu\s+\d+\s*\(\+(\d+)%\)/i);
+  if (allyMatch) {
+    state.allianceBonus = parseInt(allyMatch[1], 10);
+    document.getElementById('allianceBonus').value = state.allianceBonus;
+    found.push(`Sojusz: +${state.allianceBonus}%`);
+  }
+
+  const heroMatch = clean.match(/Bohater\s+(\d+)/i);
+  if (heroMatch) {
+    state.heroPk = parseInt(heroMatch[1], 10);
+    document.getElementById('heroPk').value = state.heroPk;
+    found.push(`Bohater: +${state.heroPk}`);
+  }
+
+  const st = document.getElementById('statusResidence');
+  if (found.length > 0) {
+    st.style.color = 'var(--green)';
+    st.textContent = '✅ Wczytano: ' + found.join(' | ');
+  } else {
+    st.style.color = 'var(--red)';
+    st.textContent = '⚠️ Nie znaleziono danych z Rezydencji – wklej zakładkę „P. kultury”.';
+  }
+
+  saveState();
+  recalculate();
+}
+
+function parseOverview() {
+  const raw = document.getElementById('pasteOverview').value;
+  if (!raw.trim()) return;
+  extractServerClock(raw);
+
+  const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const parsedVillages = [];
+
+  for (let i = 0; i < lines.length; i++) {
+    const tabMatch = lines[i].match(/^(.+?)\t+(\d+)\t+(\d{1,2}:\d{2}:\d{2}|-)(?:\t|$)/);
+    if (tabMatch && !/^Suma$/i.test(tabMatch[1].trim()) && !/^osada$/i.test(tabMatch[1].trim())) {
+      parsedVillages.push({
+        name: tabMatch[1].trim(),
+        dailyPk: parseInt(tabMatch[2], 10),
+        gameTimer: tabMatch[3] === '-' ? '' : tabMatch[3]
+      });
+    }
+  }
+
+  if (parsedVillages.length === 0) {
+    for (let i = 0; i < lines.length - 2; i++) {
+      if (/^\d+$/.test(lines[i + 1]) && /^(\d{1,2}:\d{2}:\d{2}|-)$/.test(lines[i + 2])) {
+        const candidateName = lines[i];
+        if (!/^Suma$/i.test(candidateName) && !/^osada$/i.test(candidateName) && !/^\d+\/\d+$/.test(candidateName)) {
+          parsedVillages.push({
+            name: candidateName,
+            dailyPk: parseInt(lines[i + 1], 10),
+            gameTimer: lines[i + 2] === '-' ? '' : lines[i + 2]
+          });
+          i += 2;
+        }
+      }
+    }
+  }
+
+  const st = document.getElementById('statusOverview');
+  if (parsedVillages.length > 0) {
+    const oldMap = new Map(state.villages.map(v => [v.name, v]));
+    state.villages = parsedVillages.map((pv, idx) => {
+      const old = oldMap.get(pv.name);
+      return {
+        id: Date.now() + idx,
+        name: pv.name,
+        dailyPk: pv.dailyPk,
+        gameTimer: pv.gameTimer,
+        defaultDuration: old ? old.defaultDuration : "24:00:00",
+        events: old ? old.events : []
+      };
+    });
+    baseSnapshotTime = getNowServerMs();
+    if (!state.artworkValue) autoCalcArtwork(false);
+    st.style.color = 'var(--green)';
+    st.textContent = `✅ Wczytano ${parsedVillages.length} osad.`;
+  } else {
+    st.style.color = 'var(--red)';
+    st.textContent = '⚠️ Nie rozpoznano tabeli osad – zaznacz całą stronę w Przeglądzie -> Punkty kultury (Ctrl+A).';
+  }
+
+  saveState();
+  renderTable();
+  recalculate();
+}
+
+function parseBoth() {
+  parseResidence();
+  parseOverview();
+}
+
+function autoCalcArtwork(doSave = true) {
+  const baseVillagesPk = state.villages.reduce((s, v) => s + v.dailyPk, 0);
+  const speed = parseInt(document.getElementById('serverSpeed').value, 10) || 1;
+  const maxCap = Math.floor(2000 / speed);
+  const val = Math.min(baseVillagesPk, maxCap);
+  state.artworkValue = val;
+  document.getElementById('artworkValue').value = val;
+  if (doSave) saveAndCalc();
+}
+
+function onSpeedChange() {
+  state.serverSpeed = parseInt(document.getElementById('serverSpeed').value, 10) || 1;
+  const defaultCd = state.serverSpeed >= 3 ? "12:00:00" : "24:00:00";
+  document.getElementById('artworkCooldown').value = defaultCd;
+  autoCalcArtwork(true);
+}
+
+function renderTable() {
+  const tbody = document.getElementById('villagesTableBody');
+  if (!state.villages.length) {
+    tbody.innerHTML = '<tr><td colspan="7" class="center" style="padding:20px; color:#777;">Brak osad. Wklej dane w Okno 2 powyżej lub dodaj osadę ręcznie.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = state.villages.map((v, idx) => {
+    const totalEventPk = v.events.reduce((s, e) => s + e.pk, 0);
+    const eventsHtml = v.events.length
+      ? v.events.map(e => `<span class="badge ${e.pk === 1000 ? 'badge-big' : 'badge-small'}">+${e.pk} za ${secToHms(e.startInSec)}</span>`).join(' ')
+      : '<span style="color:#999;">Brak zaplanowanych</span>';
+
+    return `
+      <tr>
+        <td><b>${v.name}</b></td>
+        <td class="num">${v.dailyPk}</td>
+        <td class="center">${v.gameTimer || '-'}</td>
+        <td class="center">${v.defaultDuration || '-'}</td>
+        <td>${eventsHtml}</td>
+        <td class="num" style="color:var(--green); font-weight:bold;">+${totalEventPk}</td>
+        <td class="center"><button class="secondary small" onclick="openModal(${idx})">✏️ Zmień</button></td>
+      </tr>
+    `;
+  }).join('');
+}
+function openModal(idx) {
+  editingIndex = idx;
+  const v = state.villages[idx];
+  document.getElementById('modalTitle').textContent = `Edycja osady: ${v.name}`;
+  document.getElementById('editName').value = v.name;
+  document.getElementById('editDailyPk').value = v.dailyPk;
+  document.getElementById('editDuration').value = v.defaultDuration || "24:00:00";
+
+  if (v.events.length > 0) {
+    const last = v.events[v.events.length - 1];
+    document.getElementById('editNextStart').value = secToHms(last.startInSec + hmsToSec(v.defaultDuration));
+  } else {
+    document.getElementById('editNextStart').value = v.gameTimer || "00:00:00";
+  }
+
+  renderModalEvents();
+  document.getElementById('villageModal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('villageModal').classList.remove('open');
+  editingIndex = -1;
+}
+
+function renderModalEvents() {
+  const v = state.villages[editingIndex];
+  const list = document.getElementById('modalEventList');
+  if (!v.events.length) {
+    list.innerHTML = '<div style="color:#888; text-align:center; padding:10px;">Brak dodanych świąt</div>';
+    return;
+  }
+  list.innerHTML = v.events.map((e, i) => `
+    <div class="event-item">
+      <span><b>#${i+1}</b>: Start za <b>${secToHms(e.startInSec)}</b> → <b>+${e.pk} PK</b></span>
+      <button class="danger small" onclick="removeFeastEvent(${i})">Usuń</button>
+    </div>
+  `).join('');
+}
+
+function addFeastEvent() {
+  const v = state.villages[editingIndex];
+  const startSec = hmsToSec(document.getElementById('editNextStart').value);
+  const durSec = hmsToSec(document.getElementById('editDuration').value);
+  const pk = parseInt(document.getElementById('editFeastType').value, 10);
+
+  v.defaultDuration = document.getElementById('editDuration').value;
+  v.events.push({ startInSec: startSec, pk: pk });
+  v.events.sort((a, b) => a.startInSec - b.startInSec);
+
+  document.getElementById('editNextStart').value = secToHms(startSec + durSec);
+  renderModalEvents();
+}
+
+function removeFeastEvent(evIdx) {
+  state.villages[editingIndex].events.splice(evIdx, 1);
+  renderModalEvents();
+}
+
+function saveVillageModal(goNext) {
+  const v = state.villages[editingIndex];
+  v.name = document.getElementById('editName').value.trim() || v.name;
+  v.dailyPk = parseInt(document.getElementById('editDailyPk').value, 10) || 0;
+  v.defaultDuration = document.getElementById('editDuration').value;
+
+  saveState();
+  renderTable();
+  recalculate();
+
+  if (goNext && editingIndex + 1 < state.villages.length) {
+    openModal(editingIndex + 1);
+  } else {
+    closeModal();
+  }
+}
+
+function addEmptyVillage() {
+  state.villages.push({
+    id: Date.now(),
+    name: `Osada ${state.villages.length + 1}`,
+    dailyPk: 500,
+    gameTimer: "",
+    defaultDuration: "24:00:00",
+    events: []
+  });
+  saveState();
+  renderTable();
+  openModal(state.villages.length - 1);
+}
+
+function deleteCurrentVillage() {
+  if (editingIndex < 0) return;
+  state.villages.splice(editingIndex, 1);
+  saveState();
+  renderTable();
+  recalculate();
+  closeModal();
+}
+
+function recalculate() {
+  state.currentPk = parseFloat(document.getElementById('currentPk').value) || 0;
+  state.targetPk = parseFloat(document.getElementById('targetPk').value) || 0;
+  state.allianceBonus = parseFloat(document.getElementById('allianceBonus').value) || 0;
+  state.heroPk = parseFloat(document.getElementById('heroPk').value) || 0;
+  state.artworkValue = parseFloat(document.getElementById('artworkValue').value) || 0;
+  state.artworkCount = parseInt(document.getElementById('artworkCount').value, 10) || 0;
+  state.artworkFirstIn = document.getElementById('artworkFirstIn').value;
+  state.artworkCooldown = document.getElementById('artworkCooldown').value;
+
+  const baseVillagesPk = state.villages.reduce((s, v) => s + v.dailyPk, 0);
+  const alliancePk = Math.round(baseVillagesPk * (state.allianceBonus / 100));
+  const totalDailyPk = baseVillagesPk + alliancePk + state.heroPk;
+  const pkPerSec = totalDailyPk / 86400;
+
+  document.getElementById('baseVillagesPk').textContent = baseVillagesPk;
+  document.getElementById('alliancePkVal').textContent = alliancePk;
+  document.getElementById('totalDailyDisplay').textContent = totalDailyPk;
+
+  const missing = Math.max(0, state.targetPk - state.currentPk);
+  document.getElementById('missingPkDisplay').textContent = Math.ceil(missing);
+
+  let allEvents = [];
+  state.villages.forEach(v => {
+    v.events.forEach(e => allEvents.push({ t: e.startInSec, pk: e.pk }));
+  });
+
+  if (state.artworkCount > 0 && state.artworkValue > 0) {
+    const firstArt = hmsToSec(state.artworkFirstIn);
+    const cdArt = hmsToSec(state.artworkCooldown);
+    for (let i = 0; i < state.artworkCount; i++) {
+      allEvents.push({ t: firstArt + i * cdArt, pk: state.artworkValue });
+    }
+  }
+
+  allEvents.sort((a, b) => a.t - b.t);
+  const totalPlannedPk = allEvents.reduce((s, e) => s + e.pk, 0);
+  document.getElementById('plannedPkDisplay').textContent = `+${totalPlannedPk}`;
+
+  if (missing <= 0) {
+    document.getElementById('finalDateTime').textContent = "GOTOWE! Możesz założyć osadę teraz";
+    document.getElementById('countdownText').textContent = "Masz już wymaganą liczbę punktów kultury.";
+    return;
+  }
+
+  if (pkPerSec <= 0 && allEvents.length === 0) {
+    document.getElementById('finalDateTime').textContent = "Wklej dane z gry, aby obliczyć";
+    return;
+  }
+
+  let elapsedSec = 0;
+  let accumulatedPk = state.currentPk;
+
+  for (let ev of allEvents) {
+    const dt = Math.max(0, ev.t - elapsedSec);
+    const passiveGain = dt * pkPerSec;
+    if (accumulatedPk + passiveGain >= state.targetPk) {
+      const needed = state.targetPk - accumulatedPk;
+      elapsedSec += needed / pkPerSec;
+      accumulatedPk = state.targetPk;
+      break;
+    }
+    accumulatedPk += passiveGain;
+    elapsedSec = ev.t;
+    accumulatedPk += ev.pk;
+    if (accumulatedPk >= state.targetPk) {
+      break;
+    }
+  }
+
+  if (accumulatedPk < state.targetPk) {
+    const remainingPk = state.targetPk - accumulatedPk;
+    elapsedSec += remainingPk / pkPerSec;
+  }
+
+  const finishServerMs = baseSnapshotTime + elapsedSec * 1000;
+  const finishDate = new Date(finishServerMs);
+  const formattedDate = finishDate.toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit', year: '2-digit' }) +
+    ', ' + finishDate.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+  document.getElementById('finalDateTime').textContent = formattedDate;
+
+  const secLeftNow = Math.max(0, (finishServerMs - getNowServerMs()) / 1000);
+  const days = Math.floor(secLeftNow / 86400);
+  const remHms = secToHms(secLeftNow % 86400);
+
+  const passiveOnlySec = pkPerSec > 0 ? missing / pkPerSec : 0;
+  const savedHours = Math.max(0, (passiveOnlySec - elapsedSec) / 3600).toFixed(1);
+
+  document.getElementById('countdownText').textContent =
+    `Pozostało: ${days} dni ${remHms} | Zysk dzięki świętom/dziełom: ${savedHours} godz.`;
+}
+
+function saveState() {
+  localStorage.setItem('travian_pk_tt_v2', JSON.stringify(state));
+}
+
+function saveAndCalc() {
+  recalculate();
+  saveState();
+}
+
+function loadState() {
+  const saved = localStorage.getItem('travian_pk_tt_v2');
+  if (saved) {
+    try {
+      state = Object.assign(state, JSON.parse(saved));
+      document.getElementById('serverSpeed').value = state.serverSpeed || 1;
+      document.getElementById('currentPk').value = state.currentPk;
+      document.getElementById('targetPk').value = state.targetPk;
+      document.getElementById('allianceBonus').value = state.allianceBonus;
+      document.getElementById('heroPk').value = state.heroPk;
+      document.getElementById('artworkValue').value = state.artworkValue;
+      document.getElementById('artworkCount').value = state.artworkCount;
+      document.getElementById('artworkFirstIn').value = state.artworkFirstIn;
+      document.getElementById('artworkCooldown').value = state.artworkCooldown;
+    } catch (e) {}
+  }
+  const nowS = new Date(getNowServerMs());
+  document.getElementById('serverTimeInput').value = nowS.toTimeString().slice(0, 8);
+  renderTable();
+  recalculate();
+}
+
+function resetAll() {
+  if (!confirm("Czy na pewno wyczyścić wszystkie osady i ustawienia?")) return;
+  localStorage.removeItem('travian_pk_tt_v2');
+  location.reload();
+}
+
+setInterval(() => {
+  const nowS = new Date(getNowServerMs());
+  document.getElementById('liveServerClock').textContent = nowS.toTimeString().slice(0, 8);
+  recalculate();
+}, 1000);
+
+loadState();
+</script>
+</body>
+</html>
