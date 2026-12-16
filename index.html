@@ -384,31 +384,44 @@ function parseOverview() {
   if (!raw.trim()) return;
   extractServerClock(raw);
 
-  const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const lines = raw.split(/\r?\n/);
   const parsedVillages = [];
 
   for (let i = 0; i < lines.length; i++) {
-    const tabMatch = lines[i].match(/^(.+?)\t+(\d+)\t+(\d{1,2}:\d{2}:\d{2}|-)(?:\t|$)/);
-    if (tabMatch && !/^Suma$/i.test(tabMatch[1].trim()) && !/^osada$/i.test(tabMatch[1].trim())) {
-      parsedVillages.push({
-        name: tabMatch[1].trim(),
-        dailyPk: parseInt(tabMatch[2], 10),
-        gameTimer: tabMatch[3] === '-' ? '' : tabMatch[3]
-      });
+    const line = lines[i];
+    // Szukamy wiersza tabeli z tabulatorami: Nazwa osady [TAB] Liczba PK [TAB] Czas lub pustka/znak
+    if (line.includes('\t')) {
+      const cols = line.split('\t').map(c => c.trim());
+      if (cols.length >= 2 && cols[0] && /^\d+$/.test(cols[1])) {
+        const name = cols[0];
+        if (!/^(Suma|osada|Punkty kultury)$/i.test(name)) {
+          const timerCol = cols[2] || '';
+          const timeMatch = timerCol.match(/(\d{1,2}:\d{2}:\d{2})/);
+          parsedVillages.push({
+            name: name,
+            dailyPk: parseInt(cols[1], 10),
+            gameTimer: timeMatch ? timeMatch[1] : ''
+          });
+        }
+      }
     }
   }
 
+  // Tryb awaryjny, gdy przeglądarka rozbija komórki na osobne linie zamiast tabulatorów
   if (parsedVillages.length === 0) {
-    for (let i = 0; i < lines.length - 2; i++) {
-      if (/^\d+$/.test(lines[i + 1]) && /^(\d{1,2}:\d{2}:\d{2}|-)$/.test(lines[i + 2])) {
-        const candidateName = lines[i];
-        if (!/^Suma$/i.test(candidateName) && !/^osada$/i.test(candidateName) && !/^\d+\/\d+$/.test(candidateName)) {
+    const cleanLines = lines.map(l => l.trim()).filter(Boolean);
+    for (let i = 0; i < cleanLines.length - 1; i++) {
+      if (/^\d+$/.test(cleanLines[i + 1])) {
+        const name = cleanLines[i];
+        if (!/^(Suma|osada|Punkty kultury)$/i.test(name) && !/^\d+(\/\d+)?$/.test(name) && !/^\d{1,2}:\d{2}:\d{2}$/.test(name)) {
+          const next2 = cleanLines[i + 2] || '';
+          const timeMatch = next2.match(/^(\d{1,2}:\d{2}:\d{2})$/);
           parsedVillages.push({
-            name: candidateName,
-            dailyPk: parseInt(lines[i + 1], 10),
-            gameTimer: lines[i + 2] === '-' ? '' : lines[i + 2]
+            name: name,
+            dailyPk: parseInt(cleanLines[i + 1], 10),
+            gameTimer: timeMatch ? timeMatch[1] : ''
           });
-          i += 2;
+          i += timeMatch ? 2 : 1;
         }
       }
     }
@@ -431,7 +444,7 @@ function parseOverview() {
     baseSnapshotTime = getNowServerMs();
     if (!state.artworkValue) autoCalcArtwork(false);
     st.style.color = 'var(--green)';
-    st.textContent = `✅ Wczytano ${parsedVillages.length} osad.`;
+    st.textContent = `✅ Wczytano ${parsedVillages.length} osad (w tym bez aktywnego święta).`;
   } else {
     st.style.color = 'var(--red)';
     st.textContent = '⚠️ Nie rozpoznano tabeli osad – zaznacz całą stronę w Przeglądzie -> Punkty kultury (Ctrl+A).';
@@ -440,6 +453,7 @@ function parseOverview() {
   saveState();
   renderTable();
   recalculate();
+}
 }
 
 function parseBoth() {
