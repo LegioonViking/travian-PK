@@ -106,6 +106,7 @@
       <div class="result-sub">Zaplanowane święta & dzieła: <b id="plannedPkDisplay" style="color:var(--green);">+0</b> PK</div>
     </div>
   </div>
+
   <div class="grid-3">
     <div class="card">
       <div class="card-title">⏱️ Czas serwera & Prędkość</div>
@@ -375,6 +376,7 @@ function parseResidence() {
     st.textContent = '⚠️ Nie znaleziono danych z Rezydencji – wklej zakładkę „P. kultury”.';
   }
 
+  baseSnapshotTime = getNowServerMs();
   saveState();
   recalculate();
 }
@@ -389,7 +391,6 @@ function parseOverview() {
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    // Szukamy wiersza tabeli z tabulatorami: Nazwa osady [TAB] Liczba PK [TAB] Czas lub pustka/znak
     if (line.includes('\t')) {
       const cols = line.split('\t').map(c => c.trim());
       if (cols.length >= 2 && cols[0] && /^\d+$/.test(cols[1])) {
@@ -407,7 +408,6 @@ function parseOverview() {
     }
   }
 
-  // Tryb awaryjny, gdy przeglądarka rozbija komórki na osobne linie zamiast tabulatorów
   if (parsedVillages.length === 0) {
     const cleanLines = lines.map(l => l.trim()).filter(Boolean);
     for (let i = 0; i < cleanLines.length - 1; i++) {
@@ -454,8 +454,6 @@ function parseOverview() {
   renderTable();
   recalculate();
 }
-}
-
 function parseBoth() {
   parseResidence();
   parseOverview();
@@ -504,6 +502,7 @@ function renderTable() {
     `;
   }).join('');
 }
+
 function openModal(idx) {
   editingIndex = idx;
   const v = state.villages[idx];
@@ -723,22 +722,3 @@ function loadState() {
   const nowS = new Date(getNowServerMs());
   document.getElementById('serverTimeInput').value = nowS.toTimeString().slice(0, 8);
   renderTable();
-  recalculate();
-}
-
-function resetAll() {
-  if (!confirm("Czy na pewno wyczyścić wszystkie osady i ustawienia?")) return;
-  localStorage.removeItem('travian_pk_tt_v2');
-  location.reload();
-}
-
-setInterval(() => {
-  const nowS = new Date(getNowServerMs());
-  document.getElementById('liveServerClock').textContent = nowS.toTimeString().slice(0, 8);
-  recalculate();
-}, 1000);
-
-loadState();
-</script>
-</body>
-</html>
