@@ -705,3 +705,22 @@ function loadState() {
   const nowS = new Date(getNowServerMs());
   document.getElementById('serverTimeInput').value = nowS.toTimeString().slice(0, 8);
   renderTable();
+  recalculate();
+}
+
+function resetAll() {
+  if (!confirm("Wyczyscic wszystko?")) return;
+  localStorage.removeItem('travian_pk_tt_v2');
+  location.reload();
+}
+
+setInterval(() => {
+  const nowS = new Date(getNowServerMs());
+  document.getElementById('liveServerClock').textContent = nowS.toTimeString().slice(0, 8);
+  recalculate();
+}, 1000);
+
+loadState();
+</script>
+</body>
+</html>
